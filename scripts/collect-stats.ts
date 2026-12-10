@@ -2,10 +2,14 @@ import { Octokit } from '@octokit/core';
 import { paginateGraphQL, type PageInfoForward } from '@octokit/plugin-paginate-graphql';
 import { paginateRest, type PaginatingEndpoints } from '@octokit/plugin-paginate-rest';
 import { retry } from '@octokit/plugin-retry';
+import { throttling } from '@octokit/plugin-throttling';
 import { minimatch } from 'minimatch';
 import { writeFile } from 'node:fs/promises';
+import { setTimeout } from 'node:timers/promises';
+import type { EndpointDefaults, OctokitResponse } from '@octokit/types';
 import type { Contributor } from '../src/types';
 
+type RequestOptions = Required<EndpointDefaults>;
 type APIData<T extends keyof PaginatingEndpoints> = PaginatingEndpoints[T]['response']['data'];
 type Repo = APIData<'GET /orgs/{org}/repos'>[number];
 type CustomCategories = {
@@ -25,7 +29,10 @@ interface AugmentedRepo extends Repo {
   reviews: Review[];
 }
 
-const OctokitWithPlugins = Octokit.plugin(paginateRest, paginateGraphQL, retry);
+const OctokitWithPlugins = Octokit.plugin(paginateRest, paginateGraphQL, retry, throttling);
+
+const MAX_MALFORMED_RESPONSE_ATTEMPTS = 5;
+const MAX_RATE_LIMIT_RETRIES = 3;
 
 class StatsCollector {
   #org: string;
@@ -38,7 +45,24 @@ class StatsCollector {
     customCategories: CustomCategories;
   }) {
     this.#org = opts.org;
-    this.#app = new OctokitWithPlugins({ auth: opts.token });
+    this.#app = new OctokitWithPlugins({
+      auth: opts.token,
+      throttle: {
+        onRateLimit: (retryAfter, options, _octokit, retryCount) => {
+          console.warn(
+            `Rate limit hit for ${options.method} ${options.url}, retrying in ${retryAfter}s`,
+          );
+          return retryCount < MAX_RATE_LIMIT_RETRIES;
+        },
+        onSecondaryRateLimit: (retryAfter, options, _octokit, retryCount) => {
+          console.warn(
+            `Secondary rate limit hit for ${options.method} ${options.url}, retrying in ${retryAfter}s`,
+          );
+          return retryCount < MAX_RATE_LIMIT_RETRIES;
+        },
+      },
+    });
+    this.#app.hook.wrap('request', retryMalformedResponses);
     this.#customCategories = opts.customCategories;
   }
 
@@ -293,6 +317,27 @@ class StatsCollector {
 
   async #writeData(data: any) {
     return await writeFile('src/data/contributors.json', JSON.stringify(data), 'utf8');
+  }
+}
+
+async function retryMalformedResponses(
+  request: (
+    options: RequestOptions,
+  ) => OctokitResponse<unknown> | Promise<OctokitResponse<unknown>>,
+  options: RequestOptions,
+) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await request(options);
+    const isJSON = response.headers['content-type']?.includes('json');
+    if (!isJSON || typeof response.data !== 'string') return response;
+
+    if (attempt >= MAX_MALFORMED_RESPONSE_ATTEMPTS) {
+      throw new Error(
+        `Received malformed JSON for ${options.method} ${options.url} ${attempt} times in a row`,
+      );
+    }
+    console.warn(`Received malformed JSON for ${options.method} ${options.url}, retrying...`);
+    await setTimeout(attempt * 1000);
   }
 }
 
