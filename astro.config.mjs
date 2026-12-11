@@ -1,4 +1,3 @@
-import tailwind from '@astrojs/tailwind';
 import vercel from '@astrojs/vercel';
 import { defineConfig } from 'astro/config';
 
@@ -6,9 +5,6 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: process.env.VERCEL_ENV === 'production' ? 'https://astro.badg.es/' : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/` : 'http://localhost:4321/',
   adapter: vercel(),
-  integrations: [
-    tailwind({ applyBaseStyles: false }),
-  ],
   vite: {
     ssr: { external: ['@resvg/resvg-js'] },
     optimizeDeps: { exclude: ['@resvg/resvg-js'] },

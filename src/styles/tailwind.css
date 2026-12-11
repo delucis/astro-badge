@@ -1,0 +1,72 @@
+/* Base styles and components originally from `@astrojs/site-kit`. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  b,
+  strong {
+    font-weight: 700;
+  }
+
+  :focus-visible {
+    @apply outline-astro-pink-light outline-offset-2;
+  }
+
+  .heading-3 {
+    @apply font-obviously text-4xl leading-tight;
+    font-size: 32px;
+  }
+
+  .heading-4 {
+    @apply font-obviously text-2xl leading-tight;
+  }
+
+  .heading-5 {
+    @apply font-obviously text-xl leading-tight;
+  }
+
+  .body {
+    @apply font-sans text-base font-light;
+  }
+
+  .code {
+    @apply font-mono font-light;
+  }
+
+  .link {
+    @apply transition-colors text-neutral-100 hover:text-neutral-300;
+  }
+
+  .link-underline {
+    @apply link border-b border-neutral-100 hover:border-neutral-300;
+  }
+
+  .input {
+    @apply rounded-lg border border-neutral-500 bg-neutral-600 p-3 leading-none shadow-inner;
+  }
+
+  .noise-container {
+    @apply relative isolate;
+    background-color: theme('colors.neutral.700');
+  }
+
+  .button {
+    @apply inline-flex h-14 items-center justify-center gap-4 rounded-full border border-neutral-100 px-10 text-center font-sans text-base font-medium leading-none text-white transition hover:bg-white/10;
+  }
+
+  .button.button-sm {
+    @apply h-10 gap-2 px-6 text-sm tracking-wide;
+  }
+
+  .button.button-xs {
+    @apply h-6 gap-2 px-3 text-xs tracking-wide;
+  }
+}
+
+@layer utilities {
+  .mask-radial-gradient {
+    mask-image: radial-gradient(rgba(0, 0, 0, 0.8), transparent 60%);
+  }
+}
