@@ -24,7 +24,7 @@
     "@octokit/plugin-throttling": "^11.0.5",
     "@octokit/types": "^18.0.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vercel/analytics": "^2.0.1",
     "astro": "^7.4.4",
     "minimatch": "^11.0.9",
