@@ -21,7 +21,7 @@ importers:
         specifier: ^12.0.1
         version: 12.0.1(astro@7.4.4(@types/node@26.6.12)(@vercel/functions@3.13.0)(esbuild@0.28.1)(jiti@1.21.7)(yaml@2.9.1))(rollup@4.62.2)(supports-color@7.2.0)
       '@fontsource-variable/inter':
-        specifier: ^5.3.1
+        specifier: ^5.3.2
         version: 5.3.2
       '@octokit/core':
         specifier: ^7.0.8
